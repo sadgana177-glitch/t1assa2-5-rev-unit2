@@ -1,0 +1,811 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>مراجعة التحليل وإكمال المربع</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Concept: a graph-paper notebook. Ink-teal on squared paper, a yellow highlighter for the key numbers, RTL throughout. */
+:root{
+  --bg:#f2f7f9; --grid:#d9e6ec; --surface:#ffffff; --ink:#12303d; --muted:#4a6572; --line:#c5d7e0;
+  --accent:#0b7285; --accent-ink:#ffffff; --soft:#e5f1f5; --hl:#ffe08a; --hl-ink:#3b2d00;
+  --ok:#17794a; --okbg:#e0f4e8; --bad:#b3261e; --badbg:#fde7e5;
+  --f-display:'Cairo','Segoe UI',Tahoma,sans-serif; --f-body:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1a20; --grid:#172730; --surface:#14232b; --ink:#e4eef2; --muted:#9ab3be; --line:#2b404b;
+  --accent:#4cc3d4; --accent-ink:#06222a; --soft:#193039; --hl:#5c4b10; --hl-ink:#ffe9a6;
+  --ok:#62d392; --okbg:#10301f; --bad:#ff8f86; --badbg:#3b1816; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0e1a20; --grid:#172730; --surface:#14232b; --ink:#e4eef2; --muted:#9ab3be; --line:#2b404b;
+  --accent:#4cc3d4; --accent-ink:#06222a; --soft:#193039; --hl:#5c4b10; --hl-ink:#ffe9a6;
+  --ok:#62d392; --okbg:#10301f; --bad:#ff8f86; --badbg:#3b1816; color-scheme:dark;}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;color:var(--ink);font:400 17px/1.75 var(--f-body);direction:rtl;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:940px;margin:0 auto;padding-block:14px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);line-height:1.35;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mx{direction:rtl;unicode-bidi:isolate;font-weight:600;white-space:normal}
+.rt{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.ro{border-top:1.6px solid currentColor;padding-inline:.12em;margin-inline-start:.04em}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.2;margin-inline:.2em;font-size:.94em;direction:ltr;unicode-bidi:isolate}
+.fr>span:first-child{border-bottom:1.6px solid currentColor;padding:0 .25em}
+.fr>span:last-child{padding:0 .25em}
+.ltr{direction:ltr;unicode-bidi:isolate}
+
+/* top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px}
+.brand{display:flex;align-items:center;gap:10px;font:800 1.1rem var(--f-display)}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font:900 1.2rem var(--f-display)}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;font-size:.92rem;border-radius:999px;padding:7px 14px}
+.pill.tg{background:#229ed9;color:#fff}
+.pill svg,.iconbtn svg{width:20px;height:20px;flex:none}
+.iconbtn{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.iconbtn[aria-expanded="true"]{background:var(--hl);color:var(--hl-ink);border-color:transparent}
+
+.panel{margin-top:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.panel h3{font-size:1.1rem;margin-bottom:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{flex:1 1 220px;min-width:0;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px}
+.btn{border:0;background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:10px;padding:10px 18px;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.note{color:var(--muted);font-size:.93rem;margin:6px 0 0}
+.msg{margin-top:8px;font-weight:600}
+.msg.ok{color:var(--ok)}.msg.err{color:var(--bad)}
+
+/* tabs */
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:8px;margin-top:12px;padding:8px 0;background:var(--bg)}
+.tabs button{flex:1;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 6px;font-weight:600;cursor:pointer}
+.tabs button[aria-current="page"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* home */
+.hero{padding-block:34px 10px;text-align:center}
+.grade{display:inline-block;background:var(--hl);color:var(--hl-ink);font:900 clamp(1.7rem,6vw,2.6rem) var(--f-display);padding:2px 22px;border-radius:8px;transform:rotate(-1.2deg)}
+.hero h1{font-size:clamp(1.9rem,6.4vw,3.1rem);font-weight:900;margin-top:18px}
+.hero .sub{color:var(--muted);margin:6px 0 0}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-block:26px 18px}
+.choice{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:start;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:20px;cursor:pointer;min-width:0}
+.choice:hover{border-color:var(--accent)}
+.choice b{font:800 1.4rem var(--f-display)}
+.choice span{color:var(--muted)}
+.choice .go{margin-top:6px;color:var(--accent);font-weight:600}
+
+/* contact */
+.contact{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--surface);border:1.5px dashed var(--accent);border-radius:14px;padding:12px 16px;margin-block:14px}
+.contact b{font:800 1.05rem var(--f-display);display:block}
+.contact .num{display:block;font-weight:600;letter-spacing:.02em;user-select:all}
+.contact a{background:#1fa855;color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:8px 18px}
+
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:18px;margin-block:16px;min-width:0}
+.sech{display:flex;flex-direction:column;gap:6px;margin-top:20px}
+.sech h2{font-size:clamp(1.5rem,5vw,2.1rem);font-weight:900}
+.chipnav{display:flex;gap:8px;flex-wrap:wrap;margin-block:10px}
+.chipnav button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 14px;font-size:.9rem;cursor:pointer}
+.th{display:flex;align-items:center;gap:12px}
+.th h3{font-size:1.25rem}
+.tn{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 1rem var(--f-display)}
+.rule{background:var(--soft);border-radius:12px;padding:12px 16px;margin-block:12px}
+.rule p{margin:2px 0}
+.ex,.pr{border-top:1.5px dashed var(--line);margin-top:14px;padding-top:12px}
+.exh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.exh b{font-family:var(--f-display);font-size:1.05rem}
+.ask{margin-top:8px}
+.eqn{font-size:1.35rem;margin-block:8px;background:var(--hl);color:var(--hl-ink);display:inline-block;padding:2px 14px;border-radius:8px;max-width:100%;overflow-x:auto}
+.steps{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:8px 46px 8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);animation:in .3s ease both}
+.steps li::before{content:counter(s,arabic-indic);position:absolute;inset-inline-start:auto;right:10px;top:8px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 .85rem var(--f-display)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.steps li{animation:none}}
+.final{margin-top:10px;background:var(--okbg);color:var(--ok);border-radius:10px;padding:10px 14px;font-weight:600;font-size:1.1rem}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-block:6px}
+.chip{unicode-bidi:isolate;border:1.5px solid var(--line);border-radius:8px;padding:0 10px;font-size:.88rem;background:var(--surface)}
+.chip.on{background:var(--hl);color:var(--hl-ink);border-color:transparent;font-weight:600}
+.qtext{margin-block:8px;font-weight:500}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-block:8px}
+.opt{display:flex;align-items:center;gap:10px;text-align:start;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-width:0}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .l{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);font-weight:700}
+.opt.sel{border-color:var(--accent);background:var(--soft)}
+.opt.good{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.opt:disabled{cursor:default;color:inherit}
+.fb{margin-top:8px;padding:10px 14px;border-radius:10px;font-weight:500}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.err{background:var(--badbg);color:var(--bad)}
+.fb .why{color:var(--ink);font-weight:400;display:block;margin-top:2px}
+.mt{display:grid;gap:8px;margin-block:8px}
+.mt .r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px}
+.mt .r .a{flex:1 1 160px;min-width:0}
+.mt select{background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px 10px}
+.mt .r.good{border-color:var(--ok);background:var(--okbg)}.mt .r.bad{border-color:var(--bad);background:var(--badbg)}
+.rcol{display:flex;gap:8px;flex-wrap:wrap;margin-block:8px}
+
+/* exam */
+.progress{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-block:10px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
+.dot{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;padding:0}
+.dot.done{background:var(--soft);border-color:var(--accent)}
+.dot.cur{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tag{display:inline-block;background:var(--soft);color:var(--accent);font-weight:600;font-size:.85rem;border-radius:999px;padding:0 12px}
+.qbig{font-size:1.15rem;margin-block:10px}
+.score{text-align:center}
+.score .big{font:900 clamp(2.6rem,10vw,4rem) var(--f-display);color:var(--accent)}
+.rv{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-block:10px;background:var(--surface)}
+.rv.good{border-color:var(--ok)}.rv.bad{border-color:var(--bad)}
+.rv .st{font-weight:700}.rv.good .st{color:var(--ok)}.rv.bad .st{color:var(--bad)}
+textarea.cp{width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px}
+@media (max-width:520px){body{font-size:16px}.pill span{font-size:.85rem}.steps li{padding-right:44px}}
+</style>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">∑</span><span>مهندسة الرياضيات</span></div>
+    <div class="tools">
+      <a class="pill tg" href="https://t.me/+pjyOcLAg1NY3ZTRk" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.1 2.9 11.4c-1.3.5-1.3 1.3-.2 1.6l4.9 1.5 1.9 5.8c.2.6.1.8.8.8.5 0 .7-.2 1-.5l2.4-2.3 4.9 3.6c.9.5 1.5.2 1.7-.8l3.2-15.1c.3-1.2-.5-1.8-1.5-1.3zM8.6 13.7l9.6-6c.5-.3.9-.1.5.2l-7.8 7-.3 3.2z"/></svg>
+        <span>انضم هنا للمزيد من الملفات</span>
+      </a>
+      <button class="iconbtn" id="lockBtn" aria-label="كلمة السر (للمعلم)" aria-expanded="false" aria-controls="teacherPanel" title="كلمة السر (للمعلم)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.7" r="1.3" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="panel" id="teacherPanel" hidden>
+    <h3>كلمة السر للطلاب</h3>
+    <div id="tpBody"></div>
+  </section>
+
+  <nav class="tabs" id="tabs" aria-label="أقسام الموقع" hidden>
+    <button data-go="home">الرئيسية</button>
+    <button data-go="explain">شرح تفاعلي</button>
+    <button data-go="exam">الاختبار</button>
+  </nav>
+
+  <main>
+    <!-- الرئيسية -->
+    <section id="vHome">
+      <div class="hero">
+        <span class="grade">الصف التاسع 9</span>
+        <h1>التحليل وإكمال المربع</h1>
+        <p class="sub">مراجعة الوحدة الثانية: تحليل العبارات الجبرية وحل المعادلات التربيعية</p>
+      </div>
+      <div class="choices">
+        <button class="choice" data-go="explain"><b>شرح تفاعلي</b><span>أمثلة تُحَلّ خطوة بخطوة، وأرقامها تتغير في كل مرة، مع تدريب فوري بعد كل فكرة.</span><span class="go">ابدأ الشرح ←</span></button>
+        <button class="choice" data-go="exam"><b>الاختبار</b><span>٢١ سؤالًا من أفكار الملف بأرقام جديدة في كل محاولة. اكتب اسمك أولًا ثم ابدأ.</span><span class="go">ابدأ الاختبار ←</span></button>
+      </div>
+      <div data-contact="kw"></div>
+    </section>
+
+    <!-- بوابة كلمة السر -->
+    <section id="vGate" hidden>
+      <div class="card" style="max-width:520px;margin-inline:auto;margin-top:26px">
+        <h2 style="font-size:1.5rem">أدخل كلمة السر</h2>
+        <p class="note" id="gateFor">للدخول إلى القسم، اكتب كلمة السر التي أعطاك إياها معلمك.</p>
+        <form id="gateForm" class="row" style="margin-top:12px">
+          <input class="field" id="pw" type="password" autocomplete="off" placeholder="كلمة السر" aria-label="كلمة السر">
+          <button class="btn" type="submit">دخول</button>
+        </form>
+        <div class="msg err" id="gateErr" hidden>كلمة السر غير صحيحة. تأكد منها وحاول مرة أخرى.</div>
+      </div>
+    </section>
+
+    <!-- الشرح التفاعلي -->
+    <section id="vExplain" hidden>
+      <div class="sech">
+        <h2>شرح تفاعلي</h2>
+        <p class="note" style="margin:0">الصف التاسع 9 · التحليل وإكمال المربع</p>
+      </div>
+      <div data-contact="eg"></div>
+      <p>اختر فكرة من الأسفل. في كل فكرة مثال يُحلّ خطوة بخطوة. اضغط «أرقام جديدة» لتحصل على مسألة مختلفة، ثم جرّب بنفسك في «تدرّب بنفسك».</p>
+      <div class="chipnav" id="chipnav"></div>
+      <div id="topics"></div>
+      <div data-contact="kw"></div>
+    </section>
+
+    <!-- الاختبار -->
+    <section id="vExam" hidden>
+      <div class="sech">
+        <h2>الاختبار</h2>
+        <p class="note" style="margin:0">الصف التاسع 9 · التحليل وإكمال المربع</p>
+      </div>
+      <div id="examBox"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+try{document.documentElement.setAttribute('dir','rtl');document.documentElement.setAttribute('lang','ar');}catch(e){}
+
+/*GEN-START*/
+const AD='٠١٢٣٤٥٦٧٨٩';
+const MINUS='−';
+const ar=n=>String(n).replace(/\d/g,d=>AD[d]);
+const nn=n=>(n<0?MINUS:'')+ar(Math.abs(n));
+const sgn=n=>n<0?MINUS:'+';
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a;};
+const isSq=n=>{const r=Math.round(Math.sqrt(n));return r*r===n;};
+const VARS=['س','ص','م','ل'];
+const mx=s=>'<span class="mx">'+s+'</span>';
+const frac=(n,d)=>'<span class="fr"><span>'+n+'</span><span>'+d+'</span></span>';
+const rt=inner=>'<span class="rt">√<span class="ro">'+inner+'</span></span>';
+const rtk=(k,r)=>'<span class="rt">'+(k>1?ar(k):'')+'√<span class="ro">'+ar(r)+'</span></span>';
+function rat(n,d){if(d<0){n=-n;d=-d;}const g=gcd(n,d)||1;n/=g;d/=g;const s=n<0?MINUS:'';const an=Math.abs(n);return d===1?s+ar(an):s+frac(ar(an),ar(d));}
+function ratAbs(n,d){return rat(Math.abs(n),Math.abs(d));}
+function poly(terms){let out='';terms.filter(t=>t[0]!==0).forEach((t,i)=>{const c=t[0],v=t[1],a=Math.abs(c);const body=(a===1&&v)?v:ar(a)+v;out+=i===0?(c<0?MINUS:'')+body:(c<0?' '+MINUS+' ':' + ')+body;});return out||'٠';}
+const lin=(m,v,p)=>poly([[m,v],[p,'']]);
+const fc=(m,v,p)=>'('+lin(m,v,p)+')';
+const lin2=(x,p,y)=>x+' '+(p<0?MINUS:'+')+' '+(Math.abs(p)===1?'':ar(Math.abs(p)))+y;
+function simpRoot(n){let k=1,r=n;for(let f=2;f*f<=r;f++){while(r%(f*f)===0){r/=f*f;k*=f;}}return[k,r];}
+function sol(base,N,den){
+  const [k,r]=simpRoot(N);
+  if(r===1){
+    const v=[[base*den+k,den],[base*den-k,den]].sort((x,y)=>x[0]/x[1]-y[0]/y[1]);
+    return {set:'{'+rat(v[0][0],v[0][1])+'، '+rat(v[1][0],v[1][1])+'}',expr:null};
+  }
+  let kk=k,dd=den;const g=gcd(kk,dd);kk/=g;dd/=g;
+  let rad=rtk(kk,r);if(dd>1)rad=frac(rad,ar(dd));
+  const ex=(base!==0?nn(base)+' ':'')+'± '+rad;
+  return {set:'{'+ex+'}',expr:ex};
+}
+const niceSet=(...xs)=>'{'+xs.slice().sort((a,b)=>a-b).map(nn).join('، ')+'}';
+const niceBads=(h,d)=>[niceSet(h+d,h-d),niceSet(-h+d),niceSet(-2*h+d,-2*h-d),niceSet(-h+d*d,-h-d*d),niceSet(-h+d+1,-h-d-1)];
+function pairs(c){const out=[];const ac=Math.abs(c);for(let d=1;d<=ac;d++){if(ac%d)continue;const e=ac/d;if(d>e)break;if(c>0){out.push([d,e]);out.push([-d,-e]);}else{out.push([-d,e]);out.push([d,-e]);}}return out;}
+function mk(q,good,bads,why){
+  const seen=new Set([good]);const wrong=[];
+  for(const b of bads){if(!seen.has(b)){seen.add(b);wrong.push(b);}if(wrong.length===3)break;}
+  const opts=shuffle([good,...wrong]);
+  return {type:'mcq',q,opts,ans:opts.indexOf(good),why};
+}
+const GOODSAY='الحل الكامل: ';
+
+/* 1) ثلاثي حدود معامل س² = 1 */
+function g1(){
+  const v=pick(VARS);let p,q;
+  do{p=rnd(-9,9);q=rnd(-9,9);}while(!p||!q||p===q||p+q===0);
+  const b=p+q,c=p*q,e=poly([[1,v+'²'],[b,v],[c,'']]);
+  const F=(x,y)=>fc(1,v,x)+fc(1,v,y);const good=F(p,q);
+  const chips=pairs(c).map(([x,y])=>'<span class="chip'+(x+y===b?' on':'')+'">'+nn(x)+' × '+nn(y)+' (مجموعهما '+nn(x+y)+')</span>').join('');
+  return {prob:e,ask:'حلّل تحليلًا تامًا:',ans:good,m:{v,p,q},
+    steps:[
+      'نبحث عن عددين <b>حاصل ضربهما</b> يساوي الحد الثابت '+mx(nn(c))+' و<b>مجموعهما</b> يساوي معامل '+v+' وهو '+mx(nn(b))+'.',
+      'نجرّب أزواج عوامل '+mx(nn(c))+':<div class="chips">'+chips+'</div>العددان هما '+mx(nn(p))+' و '+mx(nn(q))+'.',
+      'نكتب كل عدد بجانب '+v+': '+mx(good),
+      'نتحقق بالضرب: '+mx(poly([[1,v+'²'],[q,v],[p,v],[c,'']])+' = '+e)],
+    mcq:()=>mk('حلّل المقدار '+mx(e)+' تحليلًا تامًا:',good,[F(-p,-q),F(p,-q),F(-p,q),F(p+1,q)],'نبحث عن عددين حاصل ضربهما '+mx(nn(c))+' ومجموعهما '+mx(nn(b))+' فنجد '+mx(nn(p))+' و '+mx(nn(q))+'، إذن '+mx(good)+'.')};
+}
+/* 2) فرق مربعين */
+function g2(){
+  if(Math.random()<0.65){
+    const [x,y]=pick([['س','ص'],['أ','ب'],['م','ن']]);const a=rnd(2,9),b=rnd(2,9);
+    const e=poly([[a*a,x+'²'],[-b*b,y+'²']]);const A=ar(a)+x,B=ar(b)+y;
+    const good='('+A+' '+MINUS+' '+B+')('+A+' + '+B+')';
+    return {prob:e,ask:'حلّل تحليلًا تامًا:',ans:good,
+      steps:[
+        'الحدّان مربّعان كاملان وبينهما إشارة طرح: '+mx(ar(a*a)+x+'² = ('+A+')²')+' و '+mx(ar(b*b)+y+'² = ('+B+')²'),
+        'نستخدم قاعدة فرق المربعين: '+mx('(الأول)² − (الثاني)² = (الأول − الثاني)(الأول + الثاني)'),
+        'نعوّض: '+mx(good),
+        'نتحقق: '+mx('('+A+')² − ('+B+')² = '+e)],
+      mcq:()=>mk('حلّل المقدار '+mx(e)+' تحليلًا تامًا:',good,['('+A+' '+MINUS+' '+B+')²','('+A+' + '+B+')²','('+ar(a*a)+x+' '+MINUS+' '+ar(b*b)+y+')('+x+' + '+y+')'],'فرق مربعين: '+mx(good)+'.')};
+  }
+  const v=pick(VARS),n=pick([2,3,4]);const e=poly([[1,v+'⁴'],[-Math.pow(n,4),'']]);
+  const q1=poly([[1,v+'²'],[-n*n,'']]),q2=poly([[1,v+'²'],[n*n,'']]);
+  const good='('+lin(1,v,-n)+')('+lin(1,v,n)+')('+q2+')';
+  return {prob:e,ask:'حلّل تحليلًا تامًا:',ans:good,
+    steps:[
+      'نكتب كل حدّ على صورة مربّع: '+mx(v+'⁴ = ('+v+'²)²')+' و '+mx(ar(Math.pow(n,4))+' = ('+ar(n*n)+')²'),
+      'نطبّق فرق المربعين: '+mx('('+q1+')('+q2+')'),
+      'العامل الأول فرق مربعين أيضًا: '+mx(q1+' = ('+lin(1,v,-n)+')('+lin(1,v,n)+')')+'، أما '+mx(q2)+' فلا يُحلَّل لأنه مجموع مربعين.',
+      'التحليل التام: '+mx(good)],
+    mcq:()=>mk('حلّل المقدار '+mx(e)+' تحليلًا تامًا:',good,['('+q1+')('+q2+')','('+lin(1,v,-n)+')⁴','('+lin(1,v,-n)+')('+lin(1,v,n)+')('+q1+')','('+lin(1,v,-n)+')('+lin(1,v,n)+')('+lin(1,v,n)+')'],'نكرّر فرق المربعين حتى لا يبقى عامل قابل للتحليل: '+mx(good)+'.')};
+}
+/* 3) عامل مشترك ثم تحليل */
+function g3(){
+  let p,q;do{p=rnd(-6,6);q=rnd(-6,6);}while(!p||!q||p===q||p+q===0);
+  const k=rnd(2,6),two=Math.random()<0.4;
+  let e,inner,fac,F;
+  if(two){
+    const [x,y]=pick([['أ','ب'],['س','ص']]);
+    e=poly([[k,x+'²'],[k*(p+q),x+' '+y],[k*p*q,y+'²']]);
+    inner=poly([[1,x+'²'],[p+q,x+' '+y],[p*q,y+'²']]);
+    F=(a,b)=>'('+lin2(x,a,y)+')('+lin2(x,b,y)+')';
+  }else{
+    const v=pick(VARS);
+    e=poly([[k,v+'²'],[k*(p+q),v],[k*p*q,'']]);inner=poly([[1,v+'²'],[p+q,v],[p*q,'']]);
+    F=(a,b)=>fc(1,v,a)+fc(1,v,b);
+  }
+  fac=F(p,q);const good=ar(k)+fac;
+  const coefs=[k,k*Math.abs(p+q),k*Math.abs(p*q)].map(ar).join('، ');
+  return {prob:e,ask:'حلّل تحليلًا تامًا:',ans:good,
+    steps:[
+      'نبدأ دائمًا بالعامل المشترك الأكبر للمعاملات '+mx(coefs)+'، وهو '+mx(ar(k)),
+      'نُخرجه خارج القوس: '+mx(ar(k)+'('+inner+')'),
+      'نحلّل ما داخل القوس: عددان حاصل ضربهما '+mx(nn(p*q))+' ومجموعهما '+mx(nn(p+q))+' هما '+mx(nn(p))+' و '+mx(nn(q))+': '+mx(inner+' = '+fac),
+      'التحليل التام: '+mx(good)],
+    mcq:()=>mk('حلّل المقدار '+mx(e)+' تحليلًا تامًا:',good,[fac,ar(k)+F(-p,-q),ar(k)+F(p,-q),ar(k)+F(-p,q)],'نخرج العامل المشترك '+mx(ar(k))+' ثم نحلّل ما بداخل القوس: '+mx(good)+'.')};
+}
+/* 4) معامل س² غير 1 (طريقة التجميع) */
+function g4(){
+  const v=pick(VARS);let m,n,p,q,a,b,c;
+  do{m=rnd(2,5);n=rnd(1,3);p=rnd(-7,7);q=rnd(-7,7);a=m*n;b=m*q+n*p;c=p*q;}
+  while(!p||!q||m===n||p===q||b===0||gcd(gcd(a,b),c)!==1);
+  const e=poly([[a,v+'²'],[b,v],[c,'']]);
+  const F=(m1,p1,n1,q1)=>'('+lin(m1,v,p1)+')('+lin(n1,v,q1)+')';const good=F(m,p,n,q);
+  const common=lin(n,v,q);const pc=Math.abs(p)===1?'':ar(Math.abs(p));
+  return {prob:e,ask:'حلّل تحليلًا تامًا:',ans:good,
+    steps:[
+      'نضرب المعامل الأول في الحد الثابت: '+mx(ar(a)+' × '+nn(c)+' = '+nn(a*c)),
+      'نبحث عن عددين حاصل ضربهما '+mx(nn(a*c))+' ومجموعهما معامل الحد الأوسط '+mx(nn(b))+': هما '+mx(nn(m*q))+' و '+mx(nn(n*p)),
+      'نفكّك الحد الأوسط: '+mx(poly([[a,v+'²'],[m*q,v],[n*p,v],[c,'']])),
+      'نجمّع الحدّين الأولين والحدّين الأخيرين ونُخرج عاملًا مشتركًا من كل مجموعة: '+mx(ar(m)+v+'('+common+')'+(p<0?' '+MINUS+' ':' + ')+pc+'('+common+')'),
+      'القوس المشترك '+mx('('+common+')')+' يخرج خارجًا: '+mx(good)],
+    mcq:()=>mk('حلّل المقدار '+mx(e)+' تحليلًا تامًا:',good,[F(m,-p,n,-q),F(m,q,n,p),F(n,p,m,q),F(m,p,n,-q),F(m,-p,n,q)],'نفكّك الحد الأوسط '+mx(nn(b)+v)+' إلى '+mx(nn(m*q)+v)+' و '+mx(nn(n*p)+v)+' ثم نجمّع: '+mx(good)+'.')};
+}
+/* 5) مجموع / فرق مكعبين */
+function g5(){
+  const v=pick(VARS),a=rnd(1,4),b=rnd(1,5),plus=Math.random()<0.5,s=plus?1:-1;
+  const e=poly([[a*a*a,v+'³'],[s*b*b*b,'']]);
+  const A=(a>1?ar(a):'')+v;
+  const f1=lin(a,v,s*b);
+  const q=(sg)=>poly([[a*a,v+'²'],[sg*a*b,v],[b*b,'']]);
+  const good='('+f1+')('+q(-s)+')';
+  return {prob:e,ask:'حلّل تحليلًا تامًا:',ans:good,
+    steps:[
+      'نتأكد أن كل حدّ مكعّب كامل: '+mx(ar(a*a*a)+v+'³ = ('+A+')³')+' و '+mx(ar(b*b*b)+' = ('+ar(b)+')³'),
+      'نستخدم القاعدة: '+mx(plus?'أ³ + ب³ = (أ + ب)(أ² − أب + ب²)':'أ³ − ب³ = (أ − ب)(أ² + أب + ب²)')+' حيث '+mx('أ = '+A)+' و '+mx('ب = '+ar(b)),
+      'نعوّض: '+mx('('+A+' '+(plus?'+':MINUS)+' '+ar(b)+')(('+A+')² '+(plus?MINUS:'+')+' ('+A+')('+ar(b)+') + ('+ar(b)+')²)'),
+      'نبسّط: '+mx(good)],
+    mcq:()=>mk('حلّل المقدار '+mx(e)+' تحليلًا تامًا:',good,['('+f1+')('+q(s)+')','('+f1+')('+poly([[a*a,v+'²'],[-s*2*a*b,v],[b*b,'']])+')','('+lin(a,v,-s*b)+')('+q(s)+')'],'مكعّبان: '+mx('أ = '+A)+' و '+mx('ب = '+ar(b))+'، والناتج '+mx(good)+'.')};
+}
+/* 6) إكمال المربع */
+function g6(o){
+  o=o||{};const a=o.a||pick([1,1,2,3]);const mode=o.mode||pick(['nice','nice','surd']);const v=o.v||pick(VARS);
+  let h,E,c,d=0;
+  do{h=pick([-5,-4,-3,-2,-1,1,2,3,4,5]);if(mode==='nice'){d=rnd(1,5);E=a*d*d;}else{E=rnd(1,14);}c=a*h*h-E;}
+  while(c===0||(mode==='surd'&&isSq(E*a)));
+  const eq=poly([[a,v+'²'],[2*a*h,v],[c,'']])+' = ٠';
+  const sd=sol(-h,E*a,a);
+  const mid=v+'² '+sgn(2*h)+' '+ar(2*Math.abs(h))+v;
+  const steps=[];
+  steps.push(a!==1?'نقسم طرفي المعادلة على '+mx(ar(a))+' ليصبح معامل '+v+'² يساوي ١: '+mx(mid+' '+sgn(c)+' '+ratAbs(c,a)+' = ٠'):'معامل '+v+'² يساوي ١، فنبدأ مباشرة.');
+  steps.push('ننقل الحد الثابت إلى الطرف الآخر: '+mx(mid+' = '+rat(-c,a)));
+  steps.push('نضيف مربّع نصف معامل '+v+' إلى الطرفين، أي '+mx('('+nn(h)+')² = '+ar(h*h))+': '+mx(mid+' + '+ar(h*h)+' = '+rat(-c,a)+' + '+ar(h*h)));
+  steps.push('الطرف الأيسر مربّع كامل: '+mx('('+lin(1,v,h)+')² = '+rat(E,a)));
+  if(mode==='nice'){
+    steps.push('نأخذ الجذر التربيعي للطرفين (موجبًا وسالبًا): '+mx(lin(1,v,h)+' = ± '+ar(d)));
+    steps.push('نفصل الحالتين: '+mx(v+' = '+nn(-h)+' + '+ar(d)+' = '+nn(-h+d))+' أو '+mx(v+' = '+nn(-h)+' − '+ar(d)+' = '+nn(-h-d)));
+  }else{
+    steps.push('نأخذ الجذر التربيعي للطرفين: '+mx(lin(1,v,h)+' = ± '+rt(rat(E,a))));
+    steps.push('نحلّ بالنسبة إلى '+v+' ونبسّط الجذر: '+mx(v+' = '+sd.expr));
+  }
+  const roots=mode==='nice'?[-h+d,-h-d]:[-h+Math.sqrt(E/a),-h-Math.sqrt(E/a)];
+  const bads=mode==='nice'?niceBads(h,d):[sol(h,E*a,a).set,sol(-2*h,E*a,a).set,sol(-h,(E+h*h)*a,a).set,'{'+nn(-h)+' ± '+ar(E)+'}',sol(-h,Math.max(1,E-1)*a,a).set];
+  return {prob:eq,ask:'أوجد مجموعة الحل بطريقة إكمال المربع:',steps,ans:'مجموعة الحل = '+mx(sd.set),m:{roots,eq},
+    mcq:()=>mk('أوجد مجموعة حل المعادلة '+mx(eq)+' بطريقة إكمال المربع:',sd.set,bads,'بعد إكمال المربع: '+mx('('+lin(1,v,h)+')² = '+rat(E,a))+' ومنها '+mx(v+' = '+(mode==='nice'?nn(-h)+' ± '+ar(d):sd.expr))+'.')};
+}
+/* 7) صيغ مباشرة */
+function g7(variant){
+  variant=variant||pick(['a','b']);const v=pick(VARS);
+  let h,d,eq,steps;
+  const pm=(h,d)=>[
+    'نأخذ الجذر التربيعي للطرفين (موجبًا وسالبًا): '+mx(lin(1,v,h)+' = ± '+ar(d)),
+    'نفصل الحالتين: '+mx(v+' = '+nn(-h)+' + '+ar(d)+' = '+nn(-h+d))+' أو '+mx(v+' = '+nn(-h)+' − '+ar(d)+' = '+nn(-h-d))];
+  if(variant==='a'){
+    h=pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);d=rnd(2,7);const k=rnd(1,9),m=d*d+k;
+    eq='('+lin(1,v,h)+')² + '+ar(k)+' = '+ar(m);
+    steps=['نعزل المربع بطرح '+mx(ar(k))+' من الطرفين: '+mx('('+lin(1,v,h)+')² = '+ar(m)+' − '+ar(k)+' = '+ar(d*d))].concat(pm(h,d));
+  }else{
+    h=pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);d=rnd(Math.abs(h)+1,Math.abs(h)+7);const n=d*d-h*h;
+    eq=v+'² '+sgn(2*h)+' '+ar(2*Math.abs(h))+v+' = '+ar(n);
+    steps=['نصف معامل '+v+' هو '+mx(nn(h))+' ومربعه '+mx(ar(h*h))+'، نضيفه إلى الطرفين: '+mx(v+'² '+sgn(2*h)+' '+ar(2*Math.abs(h))+v+' + '+ar(h*h)+' = '+ar(n)+' + '+ar(h*h)+' = '+ar(d*d)),
+      'الطرف الأيسر مربّع كامل: '+mx('('+lin(1,v,h)+')² = '+ar(d*d))].concat(pm(h,d));
+  }
+  const set=niceSet(-h+d,-h-d);
+  return {prob:eq,ask:'أوجد مجموعة الحل:',steps,ans:'مجموعة الحل = '+mx(set),m:{roots:[-h+d,-h-d],eq},
+    mcq:()=>mk('أوجد مجموعة حل المعادلة '+mx(eq)+' في ح:',set,niceBads(h,d),'نكوّن مربّعًا كاملًا ثم نأخذ الجذر: '+mx(lin(1,v,h)+' = ± '+ar(d))+'، إذن '+mx(set)+'.')};
+}
+/* 8) علاقات جبرية */
+function g8(variant){
+  variant=variant||pick(['a','b']);
+  if(variant==='a'){
+    const v=pick(VARS),p=rnd(2,9),n=rnd(1,9);const eq='('+lin(1,v,p)+')('+lin(1,v,-p)+') = '+ar(n);const res=n+p*p;
+    return {prob:eq,ask:'أوجد قيمة '+mx(v+'²')+':',ans:mx(v+'² = '+ar(res)),m:{res},
+      steps:['نفكّ القوسين (فرق مربعين): '+mx('('+lin(1,v,p)+')('+lin(1,v,-p)+') = '+v+'² − '+ar(p*p)),
+        'نعوّض في المعادلة: '+mx(v+'² − '+ar(p*p)+' = '+ar(n)),
+        'ننقل '+mx(ar(p*p))+' إلى الطرف الآخر: '+mx(v+'² = '+ar(n)+' + '+ar(p*p)+' = '+ar(res))],
+      mcq:()=>mk('إذا كان '+mx(eq)+' فإن قيمة '+mx(v+'²')+' =',ar(res),[nn(n-p*p),ar(n),ar(p*p),ar(res+p)].map(String),'فرق مربعين: '+mx(v+'² − '+ar(p*p)+' = '+ar(n))+' إذن '+mx(v+'² = '+ar(res))+'.')};
+  }
+  let l,m;do{l=rnd(1,9);m=rnd(1,9);}while(l===m);
+  const S=l+m,P=l*m,res=l*l+m*m;
+  return {prob:'ل + م = '+ar(S)+' ، ل × م = '+ar(P),ask:'أوجد قيمة '+mx('ل² + م²')+':',ans:mx('ل² + م² = '+ar(res)),m:{res,S,P},
+    steps:['نربّع المجموع: '+mx('(ل + م)² = ل² + ٢ل م + م²'),
+      'نرتّب لنحصل على المطلوب: '+mx('ل² + م² = (ل + م)² − ٢ × (ل × م)'),
+      'نعوّض: '+mx('ل² + م² = '+ar(S)+'² − ٢ × '+ar(P)+' = '+ar(S*S)+' − '+ar(2*P)+' = '+ar(res))],
+    mcq:()=>mk('إذا كان '+mx('ل + م = '+ar(S))+' و '+mx('ل × م = '+ar(P))+' فإن '+mx('ل² + م²')+' =',ar(res),[ar(S*S+2*P),ar(S*S-P),ar(S*S+P),ar(S*S)],'نستخدم '+mx('ل² + م² = (ل + م)² − ٢ل م = '+ar(S*S)+' − '+ar(2*P)+' = '+ar(res)))};
+}
+/* 9) مربع كامل */
+function g9(variant){
+  variant=variant||pick(['a','b']);const v=pick(VARS);
+  if(variant==='a'){
+    const b0=pick([4,6,8,10,12,14,16,18,20]),neg=Math.random()<0.6,c=(b0/2)*(b0/2);
+    const e=v+'² '+(neg?MINUS:'+')+' '+ar(b0)+v+' + جـ';
+    return {prob:e,ask:'أوجد قيمة '+mx('جـ')+' التي تجعل المقدار مربعًا كاملًا:',ans:mx('جـ = '+ar(c)),m:{c},
+      steps:['المربع الكامل له الصورة '+mx('('+v+(neg?' − ':' + ')+'ب)² = '+v+'² '+(neg?MINUS:'+')+' ٢ب'+v+' + ب²'),
+        'نقارن الحد الأوسط: '+mx('٢ب = '+ar(b0))+'، إذن '+mx('ب = '+ar(b0/2)),
+        'الحد الأخير يساوي مربّع نصف معامل '+v+': '+mx('جـ = ب² = ('+ar(b0/2)+')² = '+ar(c))],
+      mcq:()=>mk('قيمة '+mx('جـ')+' التي تجعل المقدار '+mx(e)+' مربعًا كاملًا هي:',ar(c),[ar(b0/2),ar(b0),ar(b0*b0),ar(2*b0)],'جـ = (نصف معامل '+v+')² = '+mx('('+ar(b0/2)+')² = '+ar(c)))};
+  }
+  const q=rnd(3,9);const e=v+'² + ك '+v+' + '+ar(q*q);
+  return {prob:e,ask:'إذا كان المقدار مربعًا كاملًا فما قيم '+mx('ك')+'؟',ans:mx('ك = '+ar(2*q)+' أو ك = '+MINUS+ar(2*q)),m:{q},
+    steps:['نكتب الحد الأخير على صورة مربّع: '+mx(ar(q*q)+' = ('+ar(q)+')²'),
+      'في المربع الكامل يكون الحد الأوسط ضعف حاصل ضرب الحدّين: '+mx('ك = ± ٢ × '+ar(q)+' = ± '+ar(2*q)),
+      'إذن لـ '+mx('ك')+' قيمتان: '+mx(ar(2*q))+' و '+mx(MINUS+ar(2*q))],
+    mcq:()=>mk('إذا كان '+mx(e)+' مربعًا كاملًا، فإن إحدى قيم '+mx('ك')+' هي:',ar(2*q),[ar(q),ar(q*q),ar(4*q),ar(q+2)],'ك = ± ٢ × '+mx(ar(q))+' = ± '+mx(ar(2*q)))};
+}
+/* 10) الضرب الصفري */
+function g10(variant){
+  variant=variant||pick(['a','b']);const v=pick(VARS);
+  if(variant==='a'){
+    let r,t;do{r=pick([-9,-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9]);t=pick([-9,-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9]);}while(r===t);
+    const eq='('+lin(1,v,r)+')('+lin(1,v,t)+') = ٠';const set=niceSet(-r,-t);
+    return {prob:eq,ask:'أوجد مجموعة حل المعادلة:',ans:'مجموعة الحل = '+mx(set),m:{roots:[-r,-t],eq},
+      steps:['حاصل الضرب يساوي صفرًا، إذن <b>أحد العاملين على الأقل</b> يساوي صفرًا.',
+        'العامل الأول: '+mx(lin(1,v,r)+' = ٠')+' ومنها '+mx(v+' = '+nn(-r)),
+        'العامل الثاني: '+mx(lin(1,v,t)+' = ٠')+' ومنها '+mx(v+' = '+nn(-t))],
+      mcq:()=>mk('مجموعة حل المعادلة '+mx(eq)+' هي:',set,[niceSet(r,t),niceSet(r,-t),niceSet(-r,t),niceSet(-r)],'نساوي كل عامل بالصفر: '+mx(v+' = '+nn(-r))+' أو '+mx(v+' = '+nn(-t)))};
+  }
+  const p=pick([-9,-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8,9]);const eq=v+'('+lin(1,v,p)+') = ٠';const set=niceSet(0,-p);
+  return {prob:eq,ask:'أوجد مجموعة حل المعادلة:',ans:'مجموعة الحل = '+mx(set),m:{roots:[0,-p],eq},
+    steps:['حاصل الضرب يساوي صفرًا، إذن أحد العاملين يساوي صفرًا.',
+      'العامل الأول: '+mx(v+' = ٠'),
+      'العامل الثاني: '+mx(lin(1,v,p)+' = ٠')+' ومنها '+mx(v+' = '+nn(-p))],
+    mcq:()=>mk('مجموعة حل المعادلة '+mx(eq)+' هي:',set,[niceSet(0,p),niceSet(-p),niceSet(p,-p),niceSet(0)],'العاملان: '+mx(v)+' و '+mx(lin(1,v,p))+'، فنحصل على '+mx(set)+'.')};
+}
+/* 11) مسائل تطبيقية */
+function grect(){
+  let p,q;do{p=rnd(2,8);q=rnd(2,9);}while(p>=q);const v='س';
+  const e=poly([[1,v+'²'],[p+q,v],[p*q,'']]);
+  const O=(l,w)=>'الطول '+mx(l)+'، العرض '+mx(w);const good=O(lin(1,v,q),lin(1,v,p));
+  return {prob:'',ask:'مستطيل مساحته '+mx('('+e+')')+' سم². عبّر عن طوله وعرضه بدلالة '+v+'.',ans:good,
+    steps:['المساحة = الطول × العرض، إذن نحلّل المقدار '+mx(e)+' إلى عاملين.',
+      'نبحث عن عددين حاصل ضربهما '+mx(ar(p*q))+' ومجموعهما '+mx(ar(p+q))+': هما '+mx(ar(p))+' و '+mx(ar(q)),
+      mx(e+' = ('+lin(1,v,p)+')('+lin(1,v,q)+')'),
+      'الطول هو العامل الأكبر: '+mx(lin(1,v,q))+' والعرض: '+mx(lin(1,v,p))],
+    mcq:()=>mk('مستطيل مساحته '+mx('('+e+')')+' سم². أي من الآتي يمثّل بُعديه؟',good,[O(lin(1,v,-q),lin(1,v,-p)),O(lin(1,v,p+q),lin(1,v,1)),O(lin(1,v,p*q),lin(1,v,1))],'نحلّل: '+mx(e+' = ('+lin(1,v,p)+')('+lin(1,v,q)+')'))};
+}
+function gage(){
+  const y=rnd(2,9),d=rnd(1,6),s0=y+d,P=s0*y;const v='س';const nm=pick(['أحمد','خالد','سالم','يوسف']);
+  const A=n=>ar(n)+' سنة';
+  const ask='عمر '+nm+' الآن '+mx(v)+' سنة، وعمر أخيه أقل من عمره بـ '+ar(d)+' سنوات. إذا كان حاصل ضرب عمريهما '+ar(P)+'، فأوجد عمر '+nm+'.';
+  return {prob:'',ask,ans:'عمر '+nm+' = '+A(s0),
+    steps:['عمر الأخ '+mx(lin(1,v,-d))+'، وحاصل الضرب '+mx(v+'('+lin(1,v,-d)+') = '+ar(P)),
+      'نفكّ القوس ونجعل الطرف الآخر صفرًا: '+mx(poly([[1,v+'²'],[-d,v],[-P,'']])+' = ٠'),
+      'نبحث عن عددين حاصل ضربهما '+mx(nn(-P))+' ومجموعهما '+mx(nn(-d))+': هما '+mx(ar(y))+' و '+mx(nn(-s0)),
+      'نحلّل: '+mx('('+lin(1,v,-s0)+')('+lin(1,v,y)+') = ٠')+' ومنها '+mx(v+' = '+ar(s0))+' أو '+mx(v+' = '+nn(-y)),
+      'العمر لا يكون سالبًا، فنهمل '+mx(nn(-y))+' ويكون عمر '+nm+' '+A(s0)+'، وعمر أخيه '+A(y)],
+    mcq:()=>mk(ask,A(s0),[A(y),A(s0+y),A(s0+1),A(P-s0)],'نكوّن المعادلة '+mx(poly([[1,v+'²'],[-d,v],[-P,'']])+' = ٠')+' ونحلّلها فنجد '+mx(v+' = '+ar(s0)))};
+}
+/* صح / خطأ */
+function gtf(){
+  const t=rnd(0,5),truth=Math.random()<0.5;const v=pick(VARS);
+  const mk2=(q,ans,why)=>({type:'tf',q,ans,why});
+  if(t===0){
+    const p=rnd(2,9),neg=Math.random()<0.5,k=pick([1,2,3,4,-1,-2,-3]);
+    const last=truth?p*p:p*p+k;const e=poly([[1,v+'²'],[neg?-2*p:2*p,v],[last,'']]);
+    return mk2('المقدار '+mx(e)+' هو مربع كامل.',truth,truth?'لأنه يساوي '+mx('('+lin(1,v,neg?-p:p)+')²'):'الحد الأخير في المربع الكامل يجب أن يساوي '+mx('('+ar(p)+')² = '+ar(p*p))+' وليس '+mx(ar(last)));
+  }
+  if(t===1){
+    const p=rnd(2,9);const rhs=truth?poly([[1,v+'²'],[-p*p,'']]):pick([poly([[1,v+'²'],[p*p,'']]),poly([[1,v+'²'],[-p,'']])]);
+    return mk2(mx('('+lin(1,v,p)+')('+lin(1,v,-p)+') = '+rhs),truth,'حاصل الضرب هو فرق مربعين: '+mx(poly([[1,v+'²'],[-p*p,'']])));
+  }
+  if(t===2){
+    const p=rnd(2,9);const rhs=truth?poly([[1,v+'²'],[2*p,v],[p*p,'']]):poly([[1,v+'²'],[p*p,'']]);
+    return mk2(mx('('+lin(1,v,p)+')² = '+rhs),truth,'الصحيح: '+mx('('+lin(1,v,p)+')² = '+poly([[1,v+'²'],[2*p,v],[p*p,'']]))+'. لا نربّع كل حدّ على حدة.');
+  }
+  if(t===3){
+    const q=rnd(3,9);const X=truth?2*q:pick([q,q*q]);
+    return mk2('إذا كان '+mx(v+'² + ك '+v+' + '+ar(q*q))+' مربعًا كاملًا، فإن إحدى قيم '+mx('ك')+' هي '+mx(ar(X))+'.',truth,'قيمتا '+mx('ك')+' هما '+mx('± ٢ × '+ar(q)+' = ± '+ar(2*q)));
+  }
+  if(t===4){
+    const p=rnd(2,9);const set=truth?niceSet(0,p):pick([niceSet(p),niceSet(0,-p),niceSet(-p,p)]);
+    return mk2('مجموعة حل المعادلة '+mx(v+'('+lin(1,v,-p)+') = ٠')+' هي '+mx(set)+'.',truth,'الحلان: '+mx(v+' = ٠')+' أو '+mx(v+' = '+ar(p))+'، أي '+mx(niceSet(0,p)));
+  }
+  const b=rnd(2,5);let A,n=0;
+  if(truth){A=Math.pow(rnd(2,4),3);}else{A=pick([9,12,16,18,25,36]);}
+  return mk2('المقدار '+mx(poly([[A,v+'³'],[-b*b*b,'']]))+' هو فرق بين مكعبين ويمكن تحليله.',truth,truth?'كل من '+mx(ar(A))+' و '+mx(ar(b*b*b))+' مكعّب كامل، فهو فرق مكعبين.':mx(ar(A))+' ليس مكعبًا كاملًا، فالمقدار ليس فرق مكعبين.');
+}
+/* توصيل */
+function gmatch(){
+  const v='س';const p=rnd(3,9);let u,w;do{u=rnd(1,8);w=rnd(1,8);}while(u>=w);
+  const left=[poly([[1,v+'²'],[-p*p,'']]),poly([[1,v+'²'],[2*p,v],[p*p,'']]),poly([[1,v+'²'],[-2*p,v],[p*p,'']]),poly([[1,v+'²'],[u+w,v],[u*w,'']])];
+  const right=['('+lin(1,v,-p)+')('+lin(1,v,p)+')','('+lin(1,v,p)+')('+lin(1,v,p)+')','('+lin(1,v,-p)+')('+lin(1,v,-p)+')','('+lin(1,v,u)+')('+lin(1,v,w)+')'];
+  const order=shuffle([0,1,2,3]);
+  const key=left.map((_,i)=>order.indexOf(i));
+  return {type:'match',q:'صل كل عبارة في العمود (أ) بما يناسبها من تحليل في العمود (ب):',left:left.map(mx),right:order.map(i=>mx(right[i])),key,
+    why:left.map((l,i)=>mx(l)+' ← '+mx(right[i])).join('  |  ')};
+}
+/*GEN-END*/
+
+/* ================= واجهة المستخدم ================= */
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const LET=['أ','ب','ج','د'];
+const EG_NUM='+٢٠١٠٢٣٠٨٣٢٢٧', EG_URL='https://wa.me/message/3SK6HSHQFVALJ1';
+const KW_NUM='+96569943365', KW_URL='https://wa.me/96569943365';
+function contactCard(kind){
+  const eg=kind==='eg';
+  return '<div class="contact"><div><b>مهندسة الرياضيات</b><span class="num ltr">'+(eg?EG_NUM:KW_NUM)+'</span></div><a href="'+(eg?EG_URL:KW_URL)+'" target="_blank" rel="noopener">للتواصل اضغط هنا</a></div>';
+}
+$$('[data-contact]').forEach(n=>{n.innerHTML=contactCard(n.dataset.contact);});
+
+/* ---------- كلمة السر ---------- */
+const SALT='mr10-';
+const DEFAULT_HASH='99c915zcy0';
+function norm(s){return String(s).trim().toLowerCase().replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));}
+function hashPw(s){s=SALT+norm(s);let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,ch;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);}
+let cfgHash=DEFAULT_HASH, isTeacher=false, memUnlock='', pending='explain', artifactNS=null;
+function unlocked(){
+  if(isTeacher)return true;
+  try{return sessionStorage.getItem('mr10u')===cfgHash;}catch(e){return memUnlock===cfgHash;}
+}
+function setUnlocked(){memUnlock=cfgHash;try{sessionStorage.setItem('mr10u',cfgHash);}catch(e){}}
+async function loadCfg(){
+  try{const r=await fetch('config.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&typeof j.hash==='string'&&j.hash)cfgHash=j.hash;}}catch(e){}
+}
+async function loadRole(){
+  try{
+    if(window.claude&&window.claude.use){
+      const u=await window.claude.use('user');
+      if(u)isTeacher=await u.canEdit();
+      artifactNS=await window.claude.use('artifact');
+    }
+  }catch(e){}
+}
+function renderTeacherPanel(){
+  const b=$('#tpBody');
+  if(!isTeacher){b.innerHTML='<p class="note">هذا الخيار للمعلم فقط. افتح الصفحة من حسابك لتغيير كلمة السر.</p>';return;}
+  b.innerHTML='<p class="note" style="margin-top:0">اكتب كلمة السر الجديدة التي سيدخل بها الطلاب إلى الشرح التفاعلي والاختبار، ثم اضغط حفظ. الطلاب الذين دخلوا بالكلمة القديمة سيُطلب منهم إدخال الجديدة.</p>'
+   +'<form id="pwForm" class="row" style="margin-top:10px"><input class="field" id="newPw" type="text" autocomplete="off" placeholder="كلمة السر الجديدة" aria-label="كلمة السر الجديدة"><button class="btn" type="submit">حفظ كلمة السر</button></form><div id="pwMsg" class="msg" hidden></div>';
+  $('#pwForm').addEventListener('submit',async e=>{
+    e.preventDefault();const val=$('#newPw').value.trim();const m=$('#pwMsg');m.hidden=false;
+    if(val.length<3){m.className='msg err';m.textContent='اكتب ٣ أحرف أو أرقام على الأقل.';return;}
+    if(!artifactNS||!artifactNS.publish){m.className='msg err';m.textContent='الحفظ غير متاح من هذه النافذة. اطلب من Claude تغيير كلمة السر.';return;}
+    const h=hashPw(val);m.className='msg';m.textContent='جارٍ الحفظ...';
+    try{
+      await artifactNS.publish({'config.json':{content:JSON.stringify({hash:h,updated:new Date().toISOString()}),contentType:'application/json'}});
+      cfgHash=h;memUnlock='';try{sessionStorage.removeItem('mr10u');}catch(x){}
+      m.className='msg ok';m.textContent='تم حفظ كلمة السر الجديدة: '+val;$('#newPw').value='';
+    }catch(err){
+      m.className='msg err';m.textContent=(err&&err.code==='conflict')?'تم تحديث الصفحة من مكان آخر. أعد المحاولة بعد لحظات.':'تعذّر الحفظ من هذه النافذة. اطلب من Claude تغيير كلمة السر.';
+    }
+  });
+}
+$('#lockBtn').addEventListener('click',()=>{
+  const p=$('#teacherPanel');const open=p.hidden;p.hidden=!open;$('#lockBtn').setAttribute('aria-expanded',String(open));
+  if(open)renderTeacherPanel();
+});
+$('#gateForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(hashPw($('#pw').value)===cfgHash){setUnlocked();$('#pw').value='';$('#gateErr').hidden=true;go(pending);}
+  else{$('#gateErr').hidden=false;}
+});
+
+/* ---------- التنقل ---------- */
+const VIEWS={home:'#vHome',gate:'#vGate',explain:'#vExplain',exam:'#vExam'};
+function show(name){
+  Object.keys(VIEWS).forEach(k=>{$(VIEWS[k]).hidden=(k!==name);});
+  const inner=(name==='explain'||name==='exam');
+  $('#tabs').hidden=!inner;
+  $$('#tabs button').forEach(b=>{if(b.dataset.go===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if(name==='explain')ensureTopics();
+  if(name==='exam')ensureExam();
+  window.scrollTo(0,0);
+}
+function route(){
+  const h=(location.hash||'#home').slice(1);
+  const name=(h==='explain'||h==='exam')?h:'home';
+  if(name!=='home'&&!unlocked()){
+    pending=name;$('#gateFor').textContent='للدخول إلى «'+(name==='explain'?'شرح تفاعلي':'الاختبار')+'»، اكتب كلمة السر التي أعطاك إياها معلمك.';
+    show('gate');setTimeout(()=>{try{$('#pw').focus();}catch(e){}},50);return;
+  }
+  show(name);
+}
+function go(n){if(location.hash==='#'+n)route();else location.hash='#'+n;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go);}});
+window.addEventListener('hashchange',route);
+
+/* ---------- أسئلة (تدريب فوري) ---------- */
+function renderQuestion(host,q){
+  host.innerHTML='';
+  const wrap=document.createElement('div');host.appendChild(wrap);
+  const fb=document.createElement('div');fb.className='fb';fb.hidden=true;
+  const done=(ok,extra)=>{fb.hidden=false;fb.className='fb '+(ok?'ok':'err');fb.innerHTML=(ok?'أحسنت! إجابة صحيحة.':'ليست صحيحة.')+'<span class="why">'+(extra||'')+'</span>';};
+  if(q.type==='mcq'){
+    wrap.innerHTML='<div class="qtext">'+q.q+'</div><div class="opts">'+q.opts.map((o,i)=>'<button class="opt" data-i="'+i+'"><span class="l">'+LET[i]+'</span><span>'+mx(o)+'</span></button>').join('')+'</div>';
+    wrap.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+      const i=+b.dataset.i;const ok=i===q.ans;
+      wrap.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});
+      wrap.querySelectorAll('.opt')[q.ans].classList.add('good');if(!ok)b.classList.add('bad');
+      done(ok,ok?q.why:'الإجابة الصحيحة هي ('+LET[q.ans]+'). '+q.why);
+    }));
+  }else if(q.type==='tf'){
+    wrap.innerHTML='<div class="qtext">'+q.q+'</div><div class="opts"><button class="opt" data-v="1"><span class="l">✓</span><span>صواب</span></button><button class="opt" data-v="0"><span class="l">✗</span><span>خطأ</span></button></div>';
+    wrap.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+      const v=b.dataset.v==='1';const ok=v===q.ans;
+      wrap.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if((x.dataset.v==='1')===q.ans)x.classList.add('good');});if(!ok)b.classList.add('bad');
+      done(ok,(q.ans?'العبارة صحيحة. ':'العبارة خاطئة. ')+q.why);
+    }));
+  }else{
+    wrap.innerHTML='<div class="qtext">'+q.q+'</div><div class="rcol">'+q.right.map((r,i)=>'<span class="chip"><b>'+LET[i]+'.</b> '+r+'</span>').join('')+'</div><div class="mt">'+q.left.map((l,i)=>'<div class="r" data-i="'+i+'"><span class="a">'+l+'</span><select aria-label="اختر المطابق"><option value="">اختر</option>'+LET.map((x,j)=>'<option value="'+j+'">'+x+'</option>').join('')+'</select></div>').join('')+'</div><button class="btn chk">تحقق من الإجابة</button>';
+    wrap.querySelector('.chk').addEventListener('click',()=>{
+      let all=true,sel=true;
+      wrap.querySelectorAll('.r').forEach((r,i)=>{const v=r.querySelector('select').value;if(v==='')sel=false;const ok=v!==''&&+v===q.key[i];if(!ok)all=false;r.classList.remove('good','bad');if(v!=='')r.classList.add(ok?'good':'bad');});
+      if(!sel){done(false,'اختر مطابقًا لكل عبارة أولًا.');return;}
+      done(all,all?'':'راجع الصفوف الحمراء. تلميح: '+q.why);
+    });
+  }
+  host.appendChild(fb);
+}
+
+/* ---------- الشرح التفاعلي ---------- */
+const R=(...l)=>l.map(x=>'<p>'+x+'</p>').join('');
+const TOPICS=[
+ {id:'patterns',title:'أنماط التحليل الأربعة',rule:R('<b>فرق مربعين:</b> '+mx('أ² − ب² = (أ − ب)(أ + ب)'),'<b>مربع كامل:</b> '+mx('أ² + ٢أب + ب² = (أ + ب)²')+' و '+mx('أ² − ٢أب + ب² = (أ − ب)²'),'<b>ثلاثي حدود:</b> '+mx('س² + (م + ن)س + م ن = (س + م)(س + ن)')),mk:()=>gmatch()},
+ {id:'monic',title:'تحليل ثلاثي الحدود (معامل س² = ١)',rule:R('نبحث عن عددين <b>حاصل ضربهما</b> = الحد الثابت و<b>مجموعهما</b> = معامل الحد الأوسط.','إذا كان الحد الثابت موجبًا فالعددان لهما نفس الإشارة، وإذا كان سالبًا فإشارتاهما مختلفتان.'),ex:g1},
+ {id:'gcf',title:'العامل المشترك ثم التحليل',rule:R('ابدأ دائمًا بإخراج <b>العامل المشترك الأكبر</b>، ثم حلّل ما بداخل القوس تحليلًا تامًا.'),ex:g3},
+ {id:'diff',title:'فرق بين مربعين',rule:R(mx('أ² − ب² = (أ − ب)(أ + ب)'),'إذا بقي عامل على صورة فرق مربعين بعد التحليل فحلّله أيضًا، حتى يكون التحليل تامًا.'),ex:g2},
+ {id:'ac',title:'تحليل ثلاثي الحدود (معامل س² ≠ ١)',rule:R('١) اضرب المعامل الأول × الحد الثابت.','٢) ابحث عن عددين حاصل ضربهما هذا الناتج ومجموعهما معامل الحد الأوسط.','٣) فكّك الحد الأوسط إليهما ثم جمّع الحدود وأخرج العامل المشترك.'),ex:g4},
+ {id:'cubes',title:'مجموع وفرق مكعبين',rule:R(mx('أ³ + ب³ = (أ + ب)(أ² − أب + ب²)'),mx('أ³ − ب³ = (أ − ب)(أ² + أب + ب²)'),'انتبه: إشارة الحد الأوسط في القوس الثاني عكس إشارة القوس الأول.'),ex:g5},
+ {id:'zero',title:'الضرب الصفري',rule:R('إذا كان '+mx('أ × ب = ٠')+' فإن '+mx('أ = ٠')+' أو '+mx('ب = ٠')+'. لذلك نحلّل أولًا ثم نساوي كل عامل بالصفر.'),ex:g10},
+ {id:'square',title:'حل المعادلة بإكمال المربع',rule:R('١) اجعل معامل '+mx('س²')+' يساوي ١ بالقسمة.','٢) انقل الحد الثابت إلى الطرف الآخر.','٣) أضف (نصف معامل س)² إلى الطرفين.','٤) اكتب الطرف الأيسر مربعًا كاملًا ثم خذ الجذر (±) وحلّ.'),ex:()=>g6()},
+ {id:'forms',title:'معادلات تُحل بالجذر وإكمال المربع المباشر',rule:R('عندما تكون المعادلة على صورة '+mx('(س + هـ)² + ك = م')+' أو '+mx('س² + ٢هـ س = ن')+'، اعزل المربع أو أكمله ثم خذ الجذر التربيعي للطرفين.'),ex:()=>g7()},
+ {id:'const',title:'المربع الكامل وقيمة الثابت',rule:R(mx('(س ± ب)² = س² ± ٢ب س + ب²')+'. الحد الأخير = (نصف معامل س)²، والحد الأوسط = ± ٢ × (جذر الحد الأخير).'),ex:()=>g9()},
+ {id:'rel',title:'علاقات جبرية ذكية',rule:R(mx('(أ + ب)(أ − ب) = أ² − ب²'),mx('ل² + م² = (ل + م)² − ٢ ل م'),'هذه العلاقات تختصر الحل دون إيجاد قيم المجهولات.'),ex:()=>g8()},
+ {id:'word',title:'مسائل تطبيقية',rule:R('اكتب العلاقة من المعطيات (المساحة = الطول × العرض، أو حاصل ضرب العمرين)، ثم حلّل واحذف الحل غير المنطقي مثل العمر السالب.'),ex:()=>Math.random()<0.5?grect():gage()},
+ {id:'tf',title:'صواب أم خطأ؟',rule:R('قبل أن تحكم افتح الأقواس وتحقق. من الأخطاء الشائعة: '+mx('(س + ٣)² = س² + ٩')+' وهي خاطئة.'),mk:()=>gtf()}
+];
+let topicsBuilt=false;
+function ensureTopics(){
+  if(topicsBuilt)return;topicsBuilt=true;
+  const host=$('#topics'),nav=$('#chipnav');
+  TOPICS.forEach((t,idx)=>{
+    const b=document.createElement('button');b.textContent=ar(idx+1)+' · '+t.title.replace(/\s*\(.*\)/,'');b.addEventListener('click',()=>{document.getElementById('t-'+t.id).scrollIntoView({behavior:'smooth',block:'start'});});nav.appendChild(b);
+    const sec=document.createElement('section');sec.className='card';sec.id='t-'+t.id;sec.style.scrollMarginTop='70px';
+    sec.innerHTML='<div class="th"><span class="tn">'+ar(idx+1)+'</span><h3>'+t.title+'</h3></div><div class="rule">'+t.rule+'</div>'
+     +(t.ex?'<div class="ex"><div class="exh"><b>مثال تفاعلي</b><button class="btn ghost new">أرقام جديدة ↻</button></div><div class="ask"></div><div class="eqn" hidden></div><ol class="steps"></ol><div class="final" hidden></div><div class="acts"><button class="btn next">الخطوة التالية</button><button class="btn ghost all">أظهر الحل كاملًا</button></div></div>':'')
+     +'<div class="pr"><div class="exh"><b>تدرّب بنفسك</b><button class="btn ghost newq">سؤال جديد ↻</button></div><div class="pq"></div></div>';
+    host.appendChild(sec);
+    if(t.ex){
+      let g,shown;
+      const steps=sec.querySelector('.steps'),fin=sec.querySelector('.final'),nextB=sec.querySelector('.next');
+      const load=()=>{
+        g=t.ex();shown=0;
+        sec.querySelector('.ask').innerHTML=g.ask;const eq=sec.querySelector('.eqn');if(g.prob){eq.hidden=false;eq.innerHTML=mx(g.prob);}else eq.hidden=true;
+        steps.innerHTML='';fin.hidden=true;nextB.disabled=false;
+      };
+      const more=()=>{
+        if(shown>=g.steps.length)return;const li=document.createElement('li');li.innerHTML=g.steps[shown++];steps.appendChild(li);
+        if(shown>=g.steps.length){nextB.disabled=true;fin.hidden=false;fin.innerHTML='الجواب النهائي: '+(g.ans.indexOf('class="mx"')>=0?g.ans:mx(g.ans));}
+      };
+      sec.querySelector('.new').addEventListener('click',load);
+      nextB.addEventListener('click',more);
+      sec.querySelector('.all').addEventListener('click',()=>{while(shown<g.steps.length)more();});
+      load();
+    }
+    const pq=sec.querySelector('.pq');const nq=()=>renderQuestion(pq,t.mk?t.mk():t.ex().mcq());
+    sec.querySelector('.newq').addEventListener('click',nq);nq();
+  });
+}
+
+/* ---------- الاختبار ---------- */
+const EXAM_KEYS=['t1','t2','t3','t4','t4','t5','t10','t6n','t6n2','t6s','t7a','t7b','t9','t8a','t8b','tf','tf','tf','match','rect','age'];
+const QF={
+  t1:()=>g1().mcq(),t2:()=>g2().mcq(),t3:()=>g3().mcq(),t4:()=>g4().mcq(),t5:()=>g5().mcq(),t10:()=>g10().mcq(),
+  t6n:()=>g6({mode:'nice',a:1}).mcq(),t6n2:()=>g6({mode:'nice',a:pick([2,3])}).mcq(),t6s:()=>g6({mode:'surd',a:1}).mcq(),
+  t7a:()=>g7('a').mcq(),t7b:()=>g7('b').mcq(),t9:()=>g9('a').mcq(),t8a:()=>g8('a').mcq(),t8b:()=>g8('b').mcq(),
+  tf:()=>gtf(),match:()=>gmatch(),rect:()=>grect().mcq(),age:()=>gage().mcq()};
+const QL={t1:'تحليل ثلاثي الحدود',t2:'فرق بين مربعين',t3:'العامل المشترك',t4:'تحليل بمعامل أول غير ١',t5:'مكعبان',t10:'الضرب الصفري',t6n:'إكمال المربع',t6n2:'إكمال المربع',t6s:'إكمال المربع',t7a:'معادلة بالجذر',t7b:'إكمال المربع',t9:'المربع الكامل',t8a:'علاقات جبرية',t8b:'علاقات جبرية',tf:'صواب أم خطأ',match:'التوصيل',rect:'مسألة تطبيقية',age:'مسألة تطبيقية'};
+let EX=null,examReady=false,studentName='';
+function ensureExam(){if(!examReady){examReady=true;examIntro();}}
+function examIntro(){
+  EX=null;
+  $('#examBox').innerHTML='<div data-contact="eg"></div><div class="card"><h3 style="font-size:1.3rem">قبل أن تبدأ</h3><p class="note" style="margin-top:4px">الاختبار من '+ar(EXAM_KEYS.length)+' سؤالًا، وأرقامه تتغير في كل محاولة. يمكنك التنقل بين الأسئلة وتغيير إجاباتك قبل الإنهاء.</p>'
+   +'<label for="stName" style="font-weight:600;display:block;margin-top:12px">اسم الطالب (إجباري)</label>'
+   +'<div class="row" style="margin-top:6px"><input class="field" id="stName" type="text" autocomplete="off" placeholder="اكتب اسمك الكامل" value="'+'"><button class="btn" id="stGo" disabled>ابدأ الاختبار</button></div><div class="msg err" id="stErr" hidden>اكتب اسمك أولًا (حرفان على الأقل) لتتمكن من بدء الاختبار.</div></div>';
+  $('#examBox [data-contact]').innerHTML=contactCard('eg');
+  const inp=$('#stName'),go=$('#stGo');inp.value=studentName;go.disabled=inp.value.trim().length<2;
+  inp.addEventListener('input',()=>{go.disabled=inp.value.trim().length<2;if(!go.disabled)$('#stErr').hidden=true;});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go.click();}});
+  go.addEventListener('click',()=>{const n=inp.value.trim();if(n.length<2){$('#stErr').hidden=false;return;}studentName=n;startExam();});
+}
+function startExam(){
+  EX={name:studentName,qs:EXAM_KEYS.map(k=>({k,q:QF[k]()})),ans:{},cur:0,warn:false};
+  drawQ();
+}
+function answered(i){const q=EX.qs[i].q,a=EX.ans[i];if(a===undefined)return false;if(q.type==='match')return a.length===4&&a.every(x=>x!==''&&x!==undefined);return true;}
+function drawQ(){
+  const i=EX.cur,item=EX.qs[i],q=item.q,n=EX.qs.length;const done=EX.qs.filter((_,j)=>answered(j)).length;
+  let body='';
+  if(q.type==='mcq'){
+    body='<div class="qbig">'+q.q+'</div><div class="opts">'+q.opts.map((o,j)=>'<button class="opt'+(EX.ans[i]===j?' sel':'')+'" data-i="'+j+'"><span class="l">'+LET[j]+'</span><span>'+mx(o)+'</span></button>').join('')+'</div>';
+  }else if(q.type==='tf'){
+    body='<div class="qbig">'+q.q+'</div><div class="opts"><button class="opt'+(EX.ans[i]===true?' sel':'')+'" data-v="1"><span class="l">✓</span><span>صواب</span></button><button class="opt'+(EX.ans[i]===false?' sel':'')+'" data-v="0"><span class="l">✗</span><span>خطأ</span></button></div>';
+  }else{
+    const a=EX.ans[i]||['','','',''];
+    body='<div class="qbig">'+q.q+'</div><div class="rcol">'+q.right.map((r,j)=>'<span class="chip"><b>'+LET[j]+'.</b> '+r+'</span>').join('')+'</div><div class="mt">'+q.left.map((l,j)=>'<div class="r"><span class="a">'+l+'</span><select data-j="'+j+'" aria-label="مطابق العبارة"><option value="">اختر</option>'+LET.map((x,m)=>'<option value="'+m+'"'+(String(a[j])===String(m)?' selected':'')+'>'+x+'</option>').join('')+'</select></div>').join('')+'</div>';
+  }
+  const last=i===n-1;
+  $('#examBox').innerHTML='<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">'+QL[item.k]+'</span><span class="note" style="margin:0">السؤال '+ar(i+1)+' من '+ar(n)+' · الطالب: <b id="nmShow"></b></span></div>'
+   +'<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="'+n+'" aria-valuenow="'+done+'"><i style="width:'+(done/n*100)+'%"></i></div>'
+   +body+'<div class="acts" style="justify-content:space-between"><button class="btn ghost" id="prevQ"'+(i===0?' disabled':'')+'>السابق</button>'+(last?'<button class="btn" id="finQ">إنهاء الاختبار</button>':'<button class="btn" id="nextQ">التالي</button>')+'</div>'
+   +(EX.warn?'<div class="fb err" style="margin-top:10px">لديك '+ar(n-done)+' سؤالًا بلا إجابة. ارجع إليها من الأرقام بالأسفل، أو اضغط «إنهاء الاختبار» مرة أخرى لإنهائه كما هو.</div>':'')
+   +'<div class="dots" aria-label="التنقل بين الأسئلة">'+EX.qs.map((_,j)=>'<button class="dot'+(answered(j)?' done':'')+(j===i?' cur':'')+'" data-q="'+j+'">'+ar(j+1)+'</button>').join('')+'</div></div>'
+   +(i===0?'':'');
+  $('#nmShow').textContent=EX.name;
+  const box=$('#examBox');
+  box.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{EX.ans[i]=q.type==='tf'?b.dataset.v==='1':+b.dataset.i;EX.warn=false;drawQ();}));
+  box.querySelectorAll('select').forEach(s=>s.addEventListener('change',()=>{const a=(EX.ans[i]||['','','','']).slice();a[+s.dataset.j]=s.value===''?'':+s.value;EX.ans[i]=a;EX.warn=false;const d=EX.qs.filter((_,j)=>answered(j)).length;box.querySelector('.progress i').style.width=(d/n*100)+'%';box.querySelectorAll('.dot')[i].classList.toggle('done',answered(i));}));
+  box.querySelectorAll('.dot').forEach(d=>d.addEventListener('click',()=>{EX.cur=+d.dataset.q;drawQ();window.scrollTo(0,0);}));
+  const pv=$('#prevQ');if(pv)pv.addEventListener('click',()=>{EX.cur--;drawQ();window.scrollTo(0,0);});
+  const nx=$('#nextQ');if(nx)nx.addEventListener('click',()=>{EX.cur++;drawQ();window.scrollTo(0,0);});
+  const fn=$('#finQ');if(fn)fn.addEventListener('click',()=>{const d=EX.qs.filter((_,j)=>answered(j)).length;if(d<n&&!EX.warn){EX.warn=true;drawQ();return;}finishExam();});
+}
+function ansText(q,a){
+  if(a===undefined||(q.type==='match'&&!(a.length===4&&a.every(x=>x!=='')))){return 'لم تُجب';}
+  if(q.type==='mcq')return LET[a]+') '+mx(q.opts[a]);
+  if(q.type==='tf')return a?'صواب':'خطأ';
+  return a.map((x,i)=>ar(i+1)+'←'+LET[x]).join('، ');
+}
+function corrText(q){
+  if(q.type==='mcq')return LET[q.ans]+') '+mx(q.opts[q.ans]);
+  if(q.type==='tf')return q.ans?'صواب':'خطأ';
+  return q.key.map((x,i)=>ar(i+1)+'←'+LET[x]).join('، ');
+}
+function isRight(q,a){
+  if(a===undefined)return false;
+  if(q.type==='match')return a.length===4&&a.every((x,i)=>x===q.key[i]);
+  return a===q.ans;
+}
+function finishExam(){
+  const n=EX.qs.length;let score=0;EX.qs.forEach((it,i)=>{if(isRight(it.q,EX.ans[i]))score++;});
+  const pct=Math.round(score/n*100);
+  const msg=pct>=90?'ممتاز! إتقان رائع للدرس.':pct>=75?'جيد جدًا، راجع الأسئلة الخاطئة وستصل للكمال.':pct>=50?'مستوى مقبول. راجع الشرح التفاعلي ثم أعد الاختبار.':'تحتاج إلى مراجعة الشرح التفاعلي ثم إعادة المحاولة. أنت قادر على ذلك!';
+  const date=new Date().toLocaleDateString('ar-EG');
+  const txt='نتيجة اختبار الصف التاسع (التحليل وإكمال المربع)\nالطالب: '+EX.name+'\nالدرجة: '+score+' من '+n+' ('+pct+'%)\nالتاريخ: '+new Date().toLocaleDateString('en-GB');
+  $('#examBox').innerHTML='<div class="card score"><span class="tag">انتهى الاختبار</span><h3 style="font-size:1.4rem;margin-top:8px" id="resName"></h3><div class="big">'+ar(score)+' / '+ar(n)+'</div><div style="font-weight:700;font-size:1.2rem">'+ar(pct)+'٪</div><p style="margin:6px 0 0">'+msg+'</p><p class="note">'+date+'</p><div class="acts" style="justify-content:center"><button class="btn" id="cpRes">نسخ النتيجة لإرسالها للمعلمة</button><button class="btn ghost" id="again">إعادة الاختبار بأرقام جديدة</button></div><textarea class="cp" id="cpTxt" rows="4" readonly hidden></textarea><p class="note">يمكنك أيضًا تصوير هذه الشاشة وإرسالها لمعلمتك.</p></div>'
+   +'<div data-contact="eg"></div><h3 style="margin-top:18px">مراجعة الإجابات</h3>'
+   +EX.qs.map((it,i)=>{const ok=isRight(it.q,EX.ans[i]);const q=it.q;
+     const qt=q.type==='match'?q.q:q.q;
+     return '<div class="rv '+(ok?'good':'bad')+'"><div class="st">'+(ok?'✓ صحيحة':'✗ غير صحيحة')+' · السؤال '+ar(i+1)+'</div><div style="margin-top:4px">'+qt+'</div>'
+      +'<div class="note">إجابتك: '+ansText(q,EX.ans[i])+'</div>'+(ok?'':'<div class="note">الإجابة الصحيحة: '+corrText(q)+'</div>')
+      +'<div class="note">'+(q.why&&q.type!=='match'?q.why:(q.type==='match'?'التوصيل الصحيح: '+q.why:''))+'</div></div>';}).join('');
+  $('#examBox [data-contact]').innerHTML=contactCard('eg');
+  $('#resName').textContent=EX.name;
+  $('#again').addEventListener('click',()=>{window.scrollTo(0,0);startExam();});
+  $('#cpRes').addEventListener('click',async()=>{
+    const ta=$('#cpTxt');ta.value=txt;
+    try{await navigator.clipboard.writeText(txt);$('#cpRes').textContent='تم النسخ ✓';}
+    catch(e){ta.hidden=false;ta.focus();ta.select();}
+  });
+  window.scrollTo(0,0);
+}
+
+/* ---------- بدء التشغيل ---------- */
+(async function(){
+  route();
+  await Promise.all([loadCfg(),loadRole()]);
+  route();
+})();
+</script>
+
+</body></html>
